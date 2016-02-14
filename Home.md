@@ -57,9 +57,9 @@ The system would be composed of the following key components, each with a core A
 
 * **[Rewriting System (Url Prefix or HTTP/S Proxy)](Rewriting)** - Fetches the HTTP response from upstream and applies rewriting rules, including JS/banner injection. The rewriting rules prepares the content to be served in url prefix mode or as an HTTP proxy. The browser connects to this component.
 
-* **[Virtual Browser Pool](BrowserPool) ** -- The virtual browser pool will provide an API for requesting a browser to be launched and pointed to a specific url and timestamp.
+* **[Virtual Browser Pool](BrowserPool) ** -- The virtual browser pool will provide an API for requesting a browser to be launched and pointed to a specific url and timestamp. The pool can be configured to a specific size and can manage queuing if too many browsers are requested.
 
-* **[Automation System](Automation)** - Automatically drives 
+* **[Automation System](Automation)** -- Automatically drives automated browsers.
 
 ## Example Connections
 
