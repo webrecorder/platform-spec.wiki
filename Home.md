@@ -46,14 +46,14 @@ The following is a somewhat detailed schematic of the entire systems, including 
 
 While this may look complicated at first, most of the components have already been implemented, and even re-implemented, multiple times in different systems. The intent of this platform is to minimize duplication of work and create a reusable platform that can be used to support a variety of use cases.
 
-## Examples
+## Example Connections
 
 With this model, several existing applications can already be modeled by how these components are wired together. The greyed out components are assumed to be unused in this particular configuration.
 
 
-### Basic "Wayback"
+### Basic Wayback
 
-The basic wayback machine functionality of replaying from existing web archives can be modeled as follows:
+The basic "wayback machine" functionality of replaying from existing web archives can be modeled as follows:
 
 <img src="https://github.com/webrecorder/platform-spec/blob/master/platform-diagrams/diagram-wayback.png" width="600" height="756">
 
@@ -73,12 +73,18 @@ In this setup, url rewriting and native browser is used to record contents into 
 
 Here is how the functionality of http://oldweb.today can be represented:
 
-<img src="https://github.com/webrecorder/platform-spec/blob/master/platform-diagrams/diagram-webrecorder.png" width="600" height="756">
+<img src="https://github.com/webrecorder/platform-spec/blob/master/platform-diagrams/diagram-oldweb-today.png" width="600" height="756">
 
 In this setup, virtual browsers connected via HTTPS proxy mode access data from multiple web archives. No recording is performed.
 
 
+### Automation Archiving
 
+A more automated archiving system, where some automation loads a page in a browser without the user (as done by browsertrix, perma.cc and brozzler) can be modeled as follows:
+
+<img src="https://github.com/webrecorder/platform-spec/blob/master/platform-diagrams/diagram-oldweb-today.png" width="600" height="756">
+
+Of course, this is a more abstract representation, as a lot of the complexity is hidden away in the 'browser automation' component. Under this system, this component would mostly be responsible for deciding which pages to load in the browser and would be highly customized for each application (eg. loading a single page vs extracting and crawling vs creating screenshots etc...)
 
 
 
