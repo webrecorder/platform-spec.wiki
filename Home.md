@@ -46,6 +46,16 @@ The following is a somewhat detailed schematic of the entire systems, including 
 
 While this may look complicated at first, most of the components have already been implemented, and even re-implemented, multiple times in different systems. The intent of this platform is to minimize duplication of work and create a reusable platform that can be used to support a variety of use cases.
 
+## Platform Components
+
+The system would be composed of the following key components, each with a core API:
+
+* **[Resource / Memento Aggregator](ResourceMementoAggregator)** - Fetches web data from one or more sources, including live web, WARC/ARC files or Memento protocol. This component supports, but would not be limited by, the memento API. The component would support timeouts and fallbacks for efficiently working with multiple upstream sources.
+
+
+* **[Recorder]** - This component would proxy HTTP traffic and record the request and responses (probably to a WARC format). Optional rules can be configured to toggle recording of certain resources, as needed.
+
+
 ## Example Connections
 
 With this model, several existing applications can already be modeled by how these components are wired together. The greyed out components are assumed to be unused in this particular configuration.
