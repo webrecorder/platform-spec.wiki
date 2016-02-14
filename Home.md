@@ -53,7 +53,7 @@ The system would be composed of the following key components, each with a core A
 * **[Resource / Memento Aggregator](ResourceMementoAggregator)** - Fetches web data from one or more sources, including live web, WARC/ARC files or Memento protocol. This component supports, but would not be limited by, the memento API. The component would support timeouts and fallbacks for efficiently working with multiple upstream sources.
 
 
-* **[Recorder]** - This component would proxy HTTP traffic and record the request and responses (probably to a WARC format). Optional rules can be configured to toggle recording of certain resources, as needed.
+* **[Recorder](Recorder)** - This component would proxy HTTP traffic and record the request and responses (probably to a WARC format). Optional rules can be configured to toggle recording of certain resources, as needed.
 
 
 ## Example Connections
