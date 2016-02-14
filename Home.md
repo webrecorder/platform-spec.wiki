@@ -1,17 +1,86 @@
 ## Intro
 
-This repo defines a next-generation proposed Webrecorder platform spec, which is an attempt to create a generalized, component-based system for creating and accessing web archives through the use of native or virtual (emulated) web browsers.
+This repo defines a next-generation proposed Webrecorder platform spec, which is an attempt to create a generalized, component-based system for creating and accessing web archives through the use of native or virtual (emulated) web browsers. This would combine the functionality of Webrecorder as well as Netcapsule (oldweb.today), and add other capabilities, such as a framework for automation.
 
-The idea is to separate common tasks in web archive creation to allow for a variety of use cases, which can support several current systems. It should be noted that this is not an exclusive list of components, and certain possible extensions, such as traditional crawling and text search, are not currently considered. The focus of the Webrecorder platform is on high-fidelity archive creation and access.
+
+## Use Cases
+
+The system would allow mixing and matching several different options, including:
+
+1. Accessing existing archives, directly from WARC or via Memento or loading live web resources.
+2. Recording to WARC files or not recording
+3. Serving with url rewriting or HTTP/S Proxy
+4. Using native browser or virtual, containerized browsers.
+5. User driven or automated virtual browsers.
+
+Different combinations of the above options would allow for a wide variety of use cases.
+Here are only a few possible examples:
+
+* Recording live web and replaying through their native browser (webrecorder use case)
+
+* Replaying existing archives through emulated / virtual browser (oldweb.today use case)
+
+* Viewing live web through the native browser with custom rewriting rules (Hypothes.is use case)
+
+* Recording live web through a virtual browser, replaying through a different browser, or native browser.
+
+* Replaying existing archives through virtual or native browser, creating new WARCs of replayed content.
+
+* Overlaying existing archives through virtual or native browser and creating new WARCs of missing content only.
+
+* Automatically loading existing archives in virtual browsers to create screenshots
+
+* Automatically loading live web in virtual browsers to create archives automatically.
+
+* Automatically loading existing archives in virtual browsers to perform QA analysis, detect missing resource, etc...
+
+
+
+## Component Scheme
+
+To support these use cases, the idea is to separate out different components and to allow them to be connected via defined APIs. Each component could then be extended with application-specific implementations which follow the standard APIs but provide additional functionality. Common rulesets can be defined to reduce the need for customized components wherever possible.
 
 The following is a somewhat detailed schematic of the entire systems, including plug-in-able rules:
 
 <img src="https://github.com/webrecorder/platform-spec/blob/master/platform-diagrams/diagram-framework.png" width="600" height="756">
 
-
 While this may look complicated at first, most of the components have already been implemented, and even re-implemented, multiple times in different systems. The intent of this platform is to minimize duplication of work and create a reusable platform that can be used to support a variety of use cases.
 
-## Components
+## Examples
+
+With this model, several existing applications can already be modeled by how these components are wired together. The greyed out components are assumed to be unused in this particular configuration.
+
+
+### Basic "Wayback"
+
+The basic wayback machine functionality of replaying from existing web archives can be modeled as follows:
+
+<img src="https://github.com/webrecorder/platform-spec/blob/master/platform-diagrams/diagram-wayback.png" width="600" height="756">
+
+In this setup, url rewriting and native browser is used to replay contents from an existing archive.
+
+
+### Webrecorder 
+
+The basic Webrecorder functionality for recording can be modeled as follows:
+
+<img src="https://github.com/webrecorder/platform-spec/blob/master/platform-diagrams/diagram-webrecorder.png" width="600" height="756">
+
+In this setup, url rewriting and native browser is used to record contents into a native archive. In-browser automation (eg. auto-scrolling) is also available.
+
+
+### Oldweb.today 
+
+Here is how the functionality of http://oldweb.today can be represented:
+
+<img src="https://github.com/webrecorder/platform-spec/blob/master/platform-diagrams/diagram-webrecorder.png" width="600" height="756">
+
+In this setup, virtual browsers connected via HTTPS proxy mode access data from multiple web archives. No recording is performed.
+
+
+
+
+
 
 
 
