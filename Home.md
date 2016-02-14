@@ -7,7 +7,7 @@ This repo defines a next-generation proposed Webrecorder platform spec, which is
 
 The system would allow mixing and matching several different options, including:
 
-1. Accessing existing archives, directly from WARC or via Memento or loading live web resources.
+1. Accessing existing archives (from WARC or via Memento) or loading live web resources.
 2. Recording to WARC files or not recording
 3. Serving with url rewriting or HTTP/S Proxy
 4. Using native browser or virtual, containerized browsers.
@@ -53,8 +53,13 @@ The system would be composed of the following key components, each with a core A
 * **[Resource / Memento Aggregator](ResourceMementoAggregator)** - Fetches web data from one or more sources, including live web, WARC/ARC files or Memento protocol. This component supports, but would not be limited by, the memento API. The component would support timeouts and fallbacks for efficiently working with multiple upstream sources.
 
 
-* **[Recorder](Recorder)** - This component would proxy HTTP traffic and record the request and responses (probably to a WARC format). Optional rules can be configured to toggle recording of certain resources, as needed.
+* **[Recorder](Recorder)** - Record the HTTP request and responses (probably to a WARC format). Optional rules can be configured to toggle recording of certain resources, as needed.
 
+* **[Rewriting System (Url Prefix or HTTP/S Proxy)](Rewriting)** - Fetches the HTTP response from upstream and applies rewriting rules, including JS/banner injection. The rewriting rules prepares the content to be served in url prefix mode or as an HTTP proxy. The browser connects to this component.
+
+* **[Virtual Browser Pool](BrowserPool) ** -- The virtual browser pool will provide an API for requesting a browser to be launched and pointed to a specific url and timestamp.
+
+* **[Automation System](Automation)** - Automatically drives 
 
 ## Example Connections
 
