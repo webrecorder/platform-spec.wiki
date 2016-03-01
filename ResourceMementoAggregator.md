@@ -349,9 +349,10 @@ add_route('/agg-index', DefaultResourceHanlder(GeventTimeoutAggregator(sources, 
 ```
 
 Running the following query: 
+
 `/agg-index?url=http://iana.org/&closest=20140126000000&limit=5&output=link`
 
-will result in the following Memento TimeMap output (set by `output=link`)
+could result in the following Memento TimeMap output (set by `output=link`)
 
 ```
 <http://web.archive.org/web/20140126093743id_/http://iana.org/>; rel="memento"; datetime="Sun, 26 Jan 2014 09:37:43 GMT"; src="ia",
@@ -361,7 +362,7 @@ will result in the following Memento TimeMap output (set by `output=link`)
 <http://wayback.archive-it.org/all/20140107040552id_/http://iana.org/>; rel="memento"; datetime="Tue, 07 Jan 2014 04:05:52 GMT"; src="ait"
 ```
 
-The same query with (default) cdxj output:
+The same query with `output=cdxj` (the default):
 
 ```
 org,iana)/ 20140126093743 {"url": "http://iana.org/", "mem_rel": "memento", "memento_url": "http://web.archive.org/web/20140126093743/http://iana.org/", "load_url": "http://web.archive.org/web/20140126093743id_/http://iana.org/", "source": "ia"}
