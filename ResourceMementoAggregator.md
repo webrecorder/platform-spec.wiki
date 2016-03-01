@@ -1,4 +1,4 @@
-## Resource / Memento Aggregator
+# Resource / Memento Aggregator
 
 The resource / memento aggregator component will serve raw resources (usually HTTP responses) from different sources, both local and remote. This component will be able to load resources given a URI from a variety of sources, including.
 
@@ -9,20 +9,20 @@ The resource / memento aggregator component will serve raw resources (usually HT
 
 Note that this component is not designed as an end-user API, but rather the lowest level component interacting with various archival sources and indexes.
 
-### Theory of Operation
+## Theory of Operation
 
 In the most general sense, web archiving involves mapping an HTTP request to an appropriate HTTP response to be played back. A successful process of finding such a response is as follows:
 
     Receive HTTP Request -> Lookup Request in an Index -> Fetch Response -> Send HTTP Response
 
 
-#### Receive HTTP Request
+### Receive HTTP Request
 
 As input, the system can take a full http request, either sent per-formed the body of a `POST` command to the `<endpoint>/postreq` path or proxied explicitly, where the verb and current headers are assumed to be part of the request.
 
 The pre-formed method allows for sending existing requests (essentially as WARC request records) and is recommended, but the direct method allows for more easier direct access and testing.
 
-#### Index Lookup
+### Index Lookup
 
 When mapping a request to a response, the most common approach is to lookup an HTTP response by request url.
 Thus, it is common for url based indexes to exist. (However, a different lookup system could also be implemented).
@@ -39,7 +39,7 @@ If a desired timestamp is provided, the result is sorted in order closest to des
 
 In the case of the 'live web', an 'identity index' entry is created, pointing to the original URI requested.
 
-#### Fetch Resource
+### Fetch Resource
 
 The fetching resource stage uses the index to map an HTTP request to a URI which represents the response to be loaded.
 
@@ -52,7 +52,7 @@ Currently, two loaders are supported:
 The Live web loader is used to load both 'live' original resources, as well as archived 'mementos' from an upstream archive.
 
 
-#### Sending HTTP Response
+### Sending HTTP Response
 
 Once it has been identified, the full HTTP response is sent back in the body of the response from the resource / memento aggregator. This is to ensure that any HTTP headers are transmitted to the caller as is (and not interpreted by the resource aggregator), and any metadata about the response can be included separately. When the response was loaded from a WARC, the WARC record header are sent in the HTTP headers, and WARC payload is sent as the body. When response is from a live web source, the same format is used, and the `WARC-Target-URI` and `WARC-Date` headers are added.
 
@@ -132,7 +132,7 @@ Content-Type: text/html
 
 This approach allows the full HTTP response to be transmitted via a WARC record, either actual or implicitly created, without any loss of fidelity.
 
-### Example Configurations
+## Example Configurations
 
 The resource aggregator provides an extremely flexible config system, allowing different
 aggregation handlers to be configured on different endpoints, as needed.
@@ -140,7 +140,7 @@ aggregation handlers to be configured on different endpoints, as needed.
 The following provides some example aggregation options which are covered by this system. The configuration are based on the reference implementation (Python) but can of course be created as needed.
 The ``add_route`` function is used to add an aggregation handler to a specific route.
 
-#### Load WARCs stored locally in a single directory
+### Load WARCs stored locally in a single directory
 
 Configure `/local` to lookup indexes in ``/myindexes/index.cdxj`` and load warcs from ``/mywarcs/``.
 
@@ -207,7 +207,6 @@ add_route('/userarchive',
 ```
 
 
-"""
 ### Memento Aggregation across several remote archives simultaneously
 
 The archives specified are queried, and must return with a timeout of 5.0 secs
@@ -217,8 +216,7 @@ Ex: /memento-archives?url=http://example.com/&closest=20140201
 
 will lookup the closest resource to '20140201' in the 3 archives
 
-"""
-
+```
 add_route('/memento-archives',
     DefaultResourceHandler(
         index_source=GeventTimeoutAggregator(
@@ -230,7 +228,7 @@ add_route('/memento-archives',
         )
     )
 )
-
+```
 
 ### Simultaneous Memento Aggregation across several remote archives
 
