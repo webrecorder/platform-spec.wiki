@@ -134,42 +134,194 @@ This approach allows the full HTTP response to be transmitted via a WARC record,
 
 ### Example Configurations
 
-The following provides some example use cases which are covered by this system. The configuration are based on the reference implementation (Python) but can of course be created as needed.
+The resource aggregator provides an extremely flexible config system, allowing different
+aggregation handlers to be configured on different endpoints, as needed.
+
+The following provides some example aggregation options which are covered by this system. The configuration are based on the reference implementation (Python) but can of course be created as needed.
+The ``add_route`` function is used to add an aggregation handler to a specific route.
 
 #### Load WARCs stored locally in a single directory
 
-This configures route `/local` to lookup CDX index from `/indexs/myindex.cdx` and lookup WARCs in `/mywarcs/`
-If there is a match for `filename.warc.gz`, it will be loaded from `/mywarcs/filename.warc.gz`
+Configure `/local` to lookup indexes in ``/myindexes/index.cdxj`` and load warcs from ``/mywarcs/``.
+
+If a CDX line points to ``filename.warc.gz``, ``/mywarcs/filename.warc.gz`` is loaded
+
 ```
-add_route('/local', 
-          DefaultResourceHandler(
-               SimpleAggregator(
-                   FileIndexSource('/indexes/myindex.cdxj')),
-                   '/mywarcs/'))
+add_route('/local',
+    DefaultResourceHandler(
+        index_source=SimpleAggregator(
+                        {'source': FileIndexSource('/myindexes/index.cdxj')}
+                     ),
+        warc_paths='/mywarcs/'
+    )
+)
+```
+
+### Multiple CDX and WARC Paths
+
+Configure `/dirlocal` to lookup indexes in all cdx files in ``/myindexes/``, if not, found try
+all cdx files in ``/myindexes2/``
+
+If a match is found and there is a WARC ``filename.warc.gz``,
+attempt to load warc from either
+``/mywarcsA/filename.warc.gz`` then
+``/mywarcsB/filename.warc.gz`` then from
+``http://localhost:9000/warcserv/filename.warc.gz``
+until one succeeds.
+
+
+```
+add_route('/dirlocal',
+    DefaultResourceHandler(
+        index_source=SimpleAggregator(
+                        {'dir1': DirectoryIndexSource('/myindexes/'),
+                         'dir2': DirectoryIndexSource('/myindexes2/'),
+                        }
+                     ),
+        warc_paths=['/mywarcsA/', '/mywarcsB/', 'http://localhost:9000/warcproxy/']
+    )
+)
+```
+
+### Parameteric CDX and WARC lookup
+
+Custom user-provided params can be used to select where to load the data.
+In this example, ``user`` and ``coll`` params are used to select the directories
+to use for CDX and WARC lookup.
+
+Ex: `/userarchive?url=http://example.com/&closest=2016&param.source.user=foo&param.source.coll=bar`
+
+Will result in a CDX search in directory ``/myindexes/foo/bar/`` and
+WARC lookup in ``/mywarcs/foo/bar/``
+
+
+```
+add_route('/userarchive',
+    DefaultResourceHandler(
+        index_source=SimpleAggregator(
+                        {'source': DirectoryIndexSource('/myindexes/{user}/{coll}/')}
+                     ),
+        warc_paths=['/mywarcs/{user}/{coll}/']
+    )
+)
 ```
 
 
+"""
+### Memento Aggregation across several remote archives simultaneously
+
+The archives specified are queried, and must return with a timeout of 5.0 secs
+If an archives failes more than 3 times in 30 secs, it is skipped
+
+Ex: /memento-archives?url=http://example.com/&closest=20140201
+
+will lookup the closest resource to '20140201' in the 3 archives
+
+"""
+
+add_route('/memento-archives',
+    DefaultResourceHandler(
+        index_source=GeventTimeoutAggregator(
+            {'ia': MementoIndexSource.from_timegate_url('http://web.archive.org/web/'),
+             'rhiz': MementoIndexSource.from_timegate_url('http://webenact.rhizome.org/vvork/', path='*'),
+             'swa': MementoIndexSource.from_timegate_url('https://swap.stanford.edu/')
+            },
+            timeout=5.0, t_count=3, t_duration=30.0,
+        )
+    )
+)
 
 
+### Simultaneous Memento Aggregation across several remote archives
+
+The archives specified are queried, and must return with a timeout of 5.0 secs
+If an archives fails more than 3 times in 30 secs, it is skipped
+
+Ex: ``/memento-archives?url=http://example.com/&closest=20140201``
+
+will lookup the closest resource to '20140201' in the 3 archives
 
 
+```
+add_route('/memento-archives',
+    DefaultResourceHandler(
+        index_source=GeventTimeoutAggregator(
+            {'ia': MementoIndexSource.from_timegate_url('http://web.archive.org/web/'),
+             'rhiz': MementoIndexSource.from_timegate_url('http://webenact.rhizome.org/vvork/', path='*'),
+             'swa': MementoIndexSource.from_timegate_url('https://swap.stanford.edu/')
+            },
+            timeout=5.0, t_count=3, t_duration=30.0,
+        )
+    )
+)
+```
 
 
+### Complex Parametric Memento and Remote CDX Aggregation
+
+Aggregate an IA web archive, as well as certain Archive-It collections based on specified user-defined parameters.
+
+Ex: ``/ia-ait?url=http://example.com/&param.air.colls=1068|194&closest=20140201``
+
+should find the closest copy of 'http://example.com/' in IA wayback, or AIT wayback collections 1068 or 194.
+
+This uses the parametric capability of the resource aggregator as well as the filtering capability of the remote CDX server.
+
+```
+add_route('/ia-ait',
+    DefaultResourceHandler(
+        index_source=GeventTimeoutAggregator(
+            {'ait': RemoteIndexSource('http://wayback.archive-it.org/cdx/search/cdx?url={url}&filter=filename:ARCHIVEIT-({colls})-.*',
+                                      'http://wayback.archive-it.org/all/{timestamp}id_/{url}'),
+             'ia': MementoIndexSource.from_timegate_url('http://web.archive.org/web/')
+            },
+            timeout=10.0,
+        )
+    )
+)
+```
 
 
-### Url Index API/CDX Server API
+### Sequential Lookup
 
-In addition to the resources API, the system will also include an index API for retrieving information about resources, but not actual resources. This API has been traditional known as the 'CDX server API' but will include any url index listing, such as Memento TimeMap sources. The Resource API may use this API internally to perform the lookup.
+In addition to concurrent lookups, it is possible to perform sequential lookup,
+such that other sources are tried only if the first one fails.
+An example for such a ``/failover`` route is below.
 
-Examples:
+First, try the local archive (/myindexes/ and /mywarcs/) -- timeout after 1.0 second
+Then, try a remote archive -- timeout after 5.0 seconds
+Finally, attempt to load copy from live web -- timeout after 10.0 seconds
 
-`GET /coll1/index?url=http://example.com/`
+(Note that live web lookup can still fail if the remote server doesn't exist, or doesn't respond,
+so it need not be the last entry in a fallback sequence)
 
-Return a listing sorted by closest date:
+```
+add_route('/failover',
+    HandlerSeq([
+        DefaultResourceHandler(
+            GeventTimeoutAggregator({'local': DirectoryIndexSource('/myindexes/')}, timeout=1.0),
+            '/mywarcs/'
+        ),
 
-`GET /coll1/index?url=http://example.com/&closest=2015`
+        DefaultResourceHandler(
+            GeventTimeoutAggregator({'ia': MementoIndexSource.from_timegate_url('http://web.archive.org/web/')}, timeout=3.0)
+        ),
 
-*TODO: add more formal definition based on previous work in this area*
+        DefaultResourceHandler(
+            GeventTimeoutAggregator({'live': LiveIndexSource()})
+        )
+    ])
+)
+```
+
+
+### Index API
+
+While the default mode in the above examples is to return the resource from the first index line, or a subsequent index line, until one succeeds, it is also possible to retrieve the underlying index used to load the resources.
+
+This can be done by using the ``mode=index`` query param. An index-only endpoint can also be configured, where it returns
+only indexes and not resources. (TODO).
+
 
 
 ### Failover and Timeouts
