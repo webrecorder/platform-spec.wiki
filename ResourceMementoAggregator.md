@@ -132,6 +132,21 @@ Content-Type: text/html
 
 This approach allows the full HTTP response to be transmitted via a WARC record, either actual or implicitly created, without any loss of fidelity.
 
+## Failovers and Timeouts
+
+The resource aggregator also includes a flexible config for specifying multiple archive sources, timeouts and fallback sources.
+
+For example, a configuration might include the following setup:
+
+- Try ArchiveA and ArchiveB, with max timeout of X seconds
+- Try ArchiveC, with max timeout of Y seconds
+
+This would allow for several tiers of archives to be tried. If any or all archives in first tier fail, the next tier is tried, and so forth. This can allow for sophisticated configurations with different cacheing mechanisms to be used.
+A very simple example would involve a single archive and failover to live web, eg.
+
+- Try ArchiveA with max time out of X seconds
+- Try Live Web with max timeout of Y seconds
+
 ## Example Configurations
 
 The resource aggregator provides an extremely flexible config system, allowing different
@@ -313,26 +328,51 @@ add_route('/failover',
 ```
 
 
-### Index API
+### Index API Mode
 
-While the default mode in the above examples is to return the resource from the first index line, or a subsequent index line, until one succeeds, it is also possible to retrieve the underlying index used to load the resources.
+While the default mode (``mode=resource``) in the above examples is to return the resource from the first index line, or a subsequent index line, until one succeeds, it is also possible to retrieve the underlying index used to load the resources.
 
-This can be done by using the ``mode=index`` query param. An index-only endpoint can also be configured, where it returns
-only indexes and not resources. (TODO).
+This can be done by using the ``mode=index`` query param. For example, given the following configuration:
 
+For example, given a sample configuration (with a local index at `testdata/iana.cdxj`)
 
+```
+sources = {
+    'local': FileIndexSource(to_path('testdata/iana.cdxj')),
+    'ia': MementoIndexSource.from_timegate_url('http://web.archive.org/web/'),
+    'ait': MementoIndexSource.from_timegate_url('http://wayback.archive-it.org/all/'),
+    'bl': MementoIndexSource.from_timegate_url('http://www.webarchive.org.uk/wayback/archive/'),
+    'rhiz': MementoIndexSource.from_timegate_url('http://webenact.rhizome.org/vvork/', path='*')
+}
 
-### Failover and Timeouts
+add_route('/agg-index', DefaultResourceHanlder(GeventTimeoutAggregator(sources, timeout=5.0)))
+```
 
-The aggregator will include a flexible config for specifying multiple archive sources, timeouts and fallback sources.
+Running the following query: 
+`/agg-index?url=http://iana.org/&closest=20140126000000&limit=5&output=link`
 
-For example, a configuration might include the following setup:
+will result in the following Memento TimeMap output (set by `output=link`)
 
-- Try ArchiveA and ArchiveB, with max timeout of X seconds
-- Try ArchiveC, with max timeout of Y seconds
+```
+<http://web.archive.org/web/20140126093743id_/http://iana.org/>; rel="memento"; datetime="Sun, 26 Jan 2014 09:37:43 GMT"; src="ia",
+<file://iana.warc.gz:334:2258>; rel="memento"; datetime="Sun, 26 Jan 2014 20:06:24 GMT"; src="local",
+<http://web.archive.org/web/20140123034755id_/http://iana.org/>; rel="memento"; datetime="Thu, 23 Jan 2014 03:47:55 GMT"; src="ia",
+<http://web.archive.org/web/20140129175203id_/http://iana.org/>; rel="memento"; datetime="Wed, 29 Jan 2014 17:52:03 GMT"; src="ia",
+<http://wayback.archive-it.org/all/20140107040552id_/http://iana.org/>; rel="memento"; datetime="Tue, 07 Jan 2014 04:05:52 GMT"; src="ait"
+```
 
-This would allow for several tiers of archives to be tried. If any or all archives in first tier fail, the next tier is tried, and so forth. This can allow for sophisticated configurations with different cacheing mechanisms to be used.
-A very simple example would involve a single archive and failover to live web, eg.
+The same query with (default) cdxj output:
 
-- Try ArchiveA with max time out of X seconds
-- Try Live Web with max timeout of Y seconds
+```
+org,iana)/ 20140126093743 {"url": "http://iana.org/", "mem_rel": "memento", "memento_url": "http://web.archive.org/web/20140126093743/http://iana.org/", "load_url": "http://web.archive.org/web/20140126093743id_/http://iana.org/", "source": "ia"}
+org,iana)/ 20140126200624 {"offset": "334", "digest": "OSSAPWJ23L56IYVRW3GFEAR4MCJMGPTB", "status": "200", "url": "http://www.iana.org/", "length": "2258", "filename": "iana.warc.gz", "mime": "text/html", "source": "local"}
+org,iana)/ 20140123034755 {"url": "http://iana.org/", "mem_rel": "prev memento", "memento_url": "http://web.archive.org/web/20140123034755/http://iana.org/", "load_url": "http://web.archive.org/web/20140123034755id_/http://iana.org/", "source": "ia"}
+org,iana)/ 20140129175203 {"url": "http://iana.org/", "mem_rel": "next memento", "memento_url": "http://web.archive.org/web/20140129175203/http://iana.org/", "load_url": "http://web.archive.org/web/20140129175203id_/http://iana.org/", "source": "ia"}
+org,iana)/ 20140107040552 {"url": "http://iana.org/", "mem_rel": "memento", "memento_url": "http://wayback.archive-it.org/all/20140107040552/http://iana.org/", "load_url": "http://wayback.archive-it.org/all/20140107040552id_/http://iana.org/", "source": "ait"}
+```
+
+This combines both local and remote resources. Of course, the local resource is only accessible via WARC.
+In the timemap output, which requires a URL, this is reflected by setting the url to `file://iana.warc.gz:334:2258`
+representing *file://filename:offset:length* from the CDX. This is experimental.
+
+When not in index mode, this query would result in first attempting to load the first index line, then the next, etc.. until a resource succeeds.
