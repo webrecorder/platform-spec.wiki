@@ -222,30 +222,7 @@ add_route('/userarchive',
 ```
 
 
-### Memento Aggregation across several remote archives simultaneously
-
-The archives specified are queried, and must return with a timeout of 5.0 secs
-If an archives failes more than 3 times in 30 secs, it is skipped
-
-Ex: /memento-archives?url=http://example.com/&closest=20140201
-
-will lookup the closest resource to '20140201' in the 3 archives
-
-```
-add_route('/memento-archives',
-    DefaultResourceHandler(
-        index_source=GeventTimeoutAggregator(
-            {'ia': MementoIndexSource.from_timegate_url('http://web.archive.org/web/'),
-             'rhiz': MementoIndexSource.from_timegate_url('http://webenact.rhizome.org/vvork/', path='*'),
-             'swa': MementoIndexSource.from_timegate_url('https://swap.stanford.edu/')
-            },
-            timeout=5.0, t_count=3, t_duration=30.0,
-        )
-    )
-)
-```
-
-### Simultaneous Memento Aggregation across several remote archives
+### Concurrent Memento Aggregation across several remote archives
 
 The archives specified are queried, and must return with a timeout of 5.0 secs
 If an archives fails more than 3 times in 30 secs, it is skipped
