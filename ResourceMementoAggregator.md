@@ -68,14 +68,14 @@ The following demonstrates a possible request and response to a `/live` endpoint
 
 *Option 1: Direct Request -- GET is sent to http://example.com/ *
 ```
-GET /live?url=http://example.com/&closest=2016
+GET /live/resource?url=http://example.com/&closest=2016
 ```
 
 The same request, but in pre-made request mode:
 
-*Option 2: Pre-Made request -- Actual request is read form the body of the POST *
+*Option 2: Pre-Made request -- Actual request is read form the body of the POST*
 ```
-POST /live/postreq&closest=2016
+POST /live/resource/postreq&closest=2016
 Content-Length: ...
 ...
 GET /
@@ -104,7 +104,7 @@ Content-Type: text/html
 ```
 
 
-Assuming the end-point was `/coll1` and represented an archive of WARCs, the response would be of
+Assuming the end-point was `/coll1/resource` and represented an archive of WARCs, the response would be of
 the same format, but contain actual WARC headers
 
 Response Headers:
@@ -147,6 +147,18 @@ A very simple example would involve a single archive and failover to live web, e
 - Try ArchiveA with max time out of X seconds
 - Try Live Web with max timeout of Y seconds
 
+### API
+
+The tool will allow users to create multiple aggregators (or collections of resources)
+Each endpoint will support the following api:
+
+- `/<coll>/resource` -- retrieve the resource associated with a request.
+
+- `/<coll>/index` -- use the lower-level index API to look up available resources/responses for a given request, but not actually load the response.
+
+- `/<coll>/list_sources` -- return a JSON response representing the available sources that are being aggregated.
+
+
 ## Example Configurations
 
 The resource aggregator provides an extremely flexible config system, allowing different
@@ -159,7 +171,9 @@ The ``add_route`` function is used to add an aggregation handler to a specific r
 
 Configure `/local` to lookup indexes in ``/myindexes/index.cdxj`` and load warcs from ``/mywarcs/``.
 
-If a CDX line points to ``filename.warc.gz``, ``/mywarcs/filename.warc.gz`` is loaded
+If a CDX line points to ``filename.warc.gz``, ``/mywarcs/filename.warc.gz`` is loaded.
+
+Ex: ``/local/resource?url=http://example.com/&closest=20140201``
 
 ```
 add_route('/local',
@@ -184,6 +198,7 @@ attempt to load warc from either
 ``http://localhost:9000/warcserv/filename.warc.gz``
 until one succeeds.
 
+Ex: ``/dirlocal/resource?url=http://example.com/&closest=20140201``
 
 ```
 add_route('/dirlocal',
@@ -204,7 +219,7 @@ Custom user-provided params can be used to select where to load the data.
 In this example, ``user`` and ``coll`` params are used to select the directories
 to use for CDX and WARC lookup.
 
-Ex: `/userarchive?url=http://example.com/&closest=2016&param.source.user=foo&param.source.coll=bar`
+Ex: `/userarchive/resource?url=http://example.com/&closest=2016&param.source.user=foo&param.source.coll=bar`
 
 Will result in a CDX search in directory ``/myindexes/foo/bar/`` and
 WARC lookup in ``/mywarcs/foo/bar/``
@@ -227,9 +242,9 @@ add_route('/userarchive',
 The archives specified are queried, and must return with a timeout of 5.0 secs
 If an archives fails more than 3 times in 30 secs, it is skipped
 
-Ex: ``/memento-archives?url=http://example.com/&closest=20140201``
+Ex: ``/memento-archives/resource?url=http://example.com/&closest=20140201``
 
-will lookup the closest resource to '20140201' in the 3 archives
+will lookup the closest resource to '20140201' in the 3 archives:
 
 
 ```
@@ -251,7 +266,7 @@ add_route('/memento-archives',
 
 Aggregate an IA web archive, as well as certain Archive-It collections based on specified user-defined parameters.
 
-Ex: ``/ia-ait?url=http://example.com/&param.air.colls=1068|194&closest=20140201``
+Ex: ``/ia-ait/resource?url=http://example.com/&param.air.colls=1068|194&closest=20140201``
 
 should find the closest copy of 'http://example.com/' in IA wayback, or AIT wayback collections 1068 or 194.
 
@@ -305,11 +320,12 @@ add_route('/failover',
 ```
 
 
-### Index API Mode
+### Index API
 
-While the default mode (``mode=resource``) in the above examples is to return the resource from the first index line, or a subsequent index line, until one succeeds, it is also possible to retrieve the underlying index used to load the resources.
-
-This can be done by using the ``mode=index`` query param. For example, given the following configuration:
+The above examples uses the `<agg>/resource` API which loads the resource.
+The resource API actually uses the index API to determine which resource to load.
+Internally, the index api is consumed and each resource is attempted to be loaded in order, until one succeeds.
+Using the `<agg>/index` API, it is possible to view the index list directly.
 
 For example, given a sample configuration (with a local index at `testdata/iana.cdxj`)
 
@@ -322,12 +338,12 @@ sources = {
     'rhiz': MementoIndexSource.from_timegate_url('http://webenact.rhizome.org/vvork/', path='*')
 }
 
-add_route('/agg-index', DefaultResourceHanlder(GeventTimeoutAggregator(sources, timeout=5.0)))
+add_route('/agg', DefaultResourceHanlder(GeventTimeoutAggregator(sources, timeout=5.0)))
 ```
 
 Running the following query: 
 
-`/agg-index?url=http://iana.org/&closest=20140126000000&limit=5&output=link`
+`/agg/index?url=http://iana.org/&closest=20140126000000&limit=5&output=link`
 
 could result in the following Memento TimeMap output (set by `output=link`)
 
@@ -353,4 +369,4 @@ This combines both local and remote resources. Of course, the local resource is 
 In the timemap output, which requires a URL, this is reflected by setting the url to `file://iana.warc.gz:334:2258`
 representing *file://filename:offset:length* from the CDX. This is experimental.
 
-When not in index mode, this query would result in first attempting to load the first index line, then the next, etc.. until a resource succeeds.
+When using `/agg/resource` instead of `/agg/index` this query would result in first attempting to load the first index line, then the next, etc.. until a resource succeeds.
